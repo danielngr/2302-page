@@ -495,15 +495,15 @@ const DEPTO_MAP = {
   "QUIYA 2805":{"template":"quiya","tipo":"pdf"},
   "QUIYA 2905":{"template":"quiya","tipo":"pdf"},
   "QUIYA 3004":{"template":"quiya","tipo":"pdf"},
-  "QUIYA 2103":{"template":"quiya","tipo":"pdf"},
   "ALBATROS 301 A":{"template":"albatros","tipo":"pdf"},
   "GD 103A":{"template":"gd","tipo":"pdf"},
   "GD 202B":{"template":"gd","tipo":"pdf"},
   "GD 303A":{"template":"gd","tipo":"pdf"},
   "GD 501B":{"template":"gd","tipo":"pdf"},
   "GD 501E":{"template":"gd","tipo":"pdf"},
-  "ALAMAR 503":{"template":"alamar","tipo":"pdf"},
+  "GD 101A":{"template":"gd","tipo":"pdf"},
   "DELTA 2 101":{"template":"alamar","tipo":"pdf"},
+  "ALAMAR 903":{"template":"alamar","tipo":"pdf"},
   "VENETIAN 905 T3":{"template":"venetian","tipo":"pdf"},
   "VENETIAN 906 T3":{"template":"venetian","tipo":"pdf"},
   "VENETIAN 1010 T3":{"template":"venetian","tipo":"pdf"},
@@ -511,7 +511,6 @@ const DEPTO_MAP = {
   "FLAMINGOS":{"template":"flamingos","tipo":"pdf"},
   "XIKIRI":{"template":"xikiri","tipo":"pdf"},
   "PENINSULA 19E":{"template":"peninsula","tipo":"pdf"},
-  "PENINSULA 18B":{"template":"peninsula","tipo":"pdf"},
   "PENINSULA 5E":{"template":"peninsula","tipo":"pdf"},
   "RINCON 104":{"template":"whatsapp","tipo":"whatsapp"},
   "RINCON 403":{"template":"whatsapp","tipo":"whatsapp"},
@@ -525,35 +524,71 @@ const DEPTO_MAP = {
   "NAUTICO 408":{"template":"whatsapp","tipo":"whatsapp"},
   "MARSALA":{"template":"whatsapp","tipo":"whatsapp"},
   "AMOARA":{"template":"whatsapp","tipo":"whatsapp"},
-  "TULES 13-701":{"template":"correo","tipo":"correo"},
-  "TULES 15-143":{"template":"correo","tipo":"correo"},
-  "TULES 19-1301":{"template":"correo","tipo":"correo"},
-  "TULES 20-105":{"template":"correo","tipo":"correo"},
+  "TULES 13 701":{"template":"correo","tipo":"correo"},
+  "TULES 15 143":{"template":"correo","tipo":"correo"},
+  "TULES 19 1301":{"template":"correo","tipo":"correo"},
+  "TULES 20 105":{"template":"correo","tipo":"correo"},
   "MARINA SOL":{"template":"correo","tipo":"correo"},
   "ARIA 812":{"template":"frakcio","tipo":"frakcio"},
   "ARIA 906":{"template":"frakcio","tipo":"frakcio"},
   "ARIA 1010":{"template":"frakcio","tipo":"frakcio"},
   "ARIA 1013":{"template":"frakcio","tipo":"frakcio"},
   "ARIA PH 1001":{"template":"frakcio","tipo":"frakcio"},
+  "ARIA 114":{"template":"frakcio","tipo":"frakcio"},
   "MARITIMA GOLF 2L":{"template":"frakcio","tipo":"frakcio"},
   "MARITIMA GOLF 2M":{"template":"frakcio","tipo":"frakcio"},
-  "MARITIMA GOLF 5R":{"template":"frakcio","tipo":"frakcio"},
   "MARITIMA GOLF LW1B":{"template":"frakcio","tipo":"frakcio"},
   "ZANTAMAR":{"template":"frakcio","tipo":"frakcio"},
-  "BVG 505":{"template":"frakcio","tipo":"frakcio"},
-  "BVG 506":{"template":"frakcio","tipo":"frakcio"},
-  "ISLA IGUANA":{"template":"frakcio","tipo":"frakcio"},
+  "ZOHO":{"template":"frakcio","tipo":"frakcio"},
+  "PUERTARENA":{"template":"frakcio","tipo":"frakcio"},
   "BOLONGO 0N":{"template":"comunidad","tipo":"comunidad"},
   "BOLONGO 3N":{"template":"comunidad","tipo":"comunidad"},
   "BOLONGO 211":{"template":"comunidad","tipo":"comunidad"},
   "BOLONGO G13":{"template":"comunidad","tipo":"comunidad"},
   "BOLONGO L05":{"template":"comunidad","tipo":"comunidad"},
+  "BOLONGO 213":{"template":"comunidad","tipo":"comunidad"},
   "MARITIMA PHN":{"template":"gforms","tipo":"gforms"},
   "MARITIMA 9S":{"template":"gforms","tipo":"gforms"},
   "MARITIMA 10I":{"template":"gforms","tipo":"gforms"},
   "MARITIMA 6S":{"template":"gforms","tipo":"gforms"},
   "MARALMA 501":{"template":"maralma","tipo":"pdf"},
+  "NARVAL PHE":{"template":"whatsapp","tipo":"whatsapp"},
+  "QUERENCIA":{"template":"general","tipo":"general"},
+  "AMAPA PH2":{"template":"general","tipo":"general"},
 };
+
+// Enlaces escritos a la antigua → nombre actual del depa (se guarda con el nombre actual)
+const DEPTO_ALIAS = {
+  "ARIA 1001":"ARIA PH 1001",
+  "MARITIMA GOLF LW1":"MARITIMA GOLF LW1B",
+  "GD A101":"GD 101A",
+  "PUERTA ARENA":"PUERTARENA",
+  "PUERTA ARENA 16D":"PUERTARENA",
+  "PUERTARENA 16D":"PUERTARENA",
+  "VENETIAN 905":"VENETIAN 905 T3",
+  "VENETIAN 906":"VENETIAN 906 T3",
+  "VENETIAN 1010":"VENETIAN 1010 T3",
+  "VENETIAN 1903":"VENETIAN 1903 T3",
+};
+
+// Devuelve {key, info}. Orden: exacto → alias → mismo texto sin espacios →
+// mismas palabras en otro orden → prefijo (ej. "FLAMINGOS 27" usa "FLAMINGOS").
+function resolverDepto(raw) {
+  const key = (raw || "").toUpperCase().replace(/-/g," ").replace(/\s+/g," ").trim();
+  if(!key) return { key:"", info:{} };
+  if(DEPTO_MAP[key]) return { key, info:DEPTO_MAP[key] };
+  if(DEPTO_ALIAS[key]) return { key:DEPTO_ALIAS[key], info:DEPTO_MAP[DEPTO_ALIAS[key]] || {} };
+  const keys = Object.keys(DEPTO_MAP);
+  const junto = t => t.replace(/ /g,"");
+  const orden = t => t.split(" ").sort().join(" ");
+  const igual = keys.find(k => junto(k) === junto(key)) || keys.find(k => orden(k) === orden(key));
+  if(igual) return { key:igual, info:DEPTO_MAP[igual] };
+  const aliasJunto = Object.keys(DEPTO_ALIAS).find(a => junto(a) === junto(key));
+  if(aliasJunto) return { key:DEPTO_ALIAS[aliasJunto], info:DEPTO_MAP[DEPTO_ALIAS[aliasJunto]] || {} };
+  const prefix = keys.find(k => key.startsWith(k + " "));
+  if(prefix) return { key, info:DEPTO_MAP[prefix] };
+  return { key, info:{} };
+}
 
 let ocupantes = [{nombre:"", tipo:"Adulto"}];
 let deptoKey = "";
@@ -564,14 +599,9 @@ let firmaActiva = false, firmaCanvas = null, firmaCtx = null;
 
 function init() {
   const params = new URLSearchParams(window.location.search);
-  deptoKey = (params.get("dept") || "").toUpperCase().replace(/-/g," ");
-  deptoInfo = DEPTO_MAP[deptoKey] || {};
-
-  // Si no hay match exacto, buscar por prefijo (ej. "FLAMINGOS 27" → usa entry "FLAMINGOS")
-  if(!deptoInfo.template && deptoKey) {
-    const prefix = Object.keys(DEPTO_MAP).find(k => deptoKey.startsWith(k + " ") || deptoKey === k);
-    if(prefix) deptoInfo = DEPTO_MAP[prefix];
-  }
+  const _res = resolverDepto(params.get("dept"));
+  deptoKey = _res.key;
+  deptoInfo = _res.info;
   document.getElementById("depto-badge").textContent = deptoKey || "—";
   mostrarFirmaSegunDepto();
 
