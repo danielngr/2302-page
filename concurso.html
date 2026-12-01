@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16263f">
-<title>Concurso VRM · Gana un celular</title>
+<title>Concurso VRM · Gana un Motorola g06</title>
 <style>
   :root{
     --fondo:#f4f1ea; --tinta:#16263f; --suave:#5f6b7a; --linea:#e4ddd0; --tarjeta:#ffffff;
@@ -66,7 +66,7 @@
 <div class="pag">
   <header>
     <div class="eti">Concurso VRM</div>
-    <h1>Gana un <span>celular</span></h1>
+    <h1>Gana un <span>Motorola g06</span></h1>
     <div class="periodo" id="periodo">Noviembre 2026 a enero 2027</div>
     <div class="cuenta">
       <div><b id="dias">—</b><small>días para terminar</small></div>
@@ -75,8 +75,8 @@
   </header>
 
   <div class="reglas">
-    <div class="regla"><b>+50</b><p>por cada depa que limpias y subes su video</p></div>
-    <div class="regla"><b>+100</b><p>para quien tenga el mejor promedio de estrellas en las reseñas</p></div>
+    <div class="regla"><b>+50</b><p>por cada video de cómo quedó el depa que limpiaste</p></div>
+    <div class="regla"><b>+30</b><p>cada 15 días, para la que junte más estrellas en las evaluaciones</p></div>
   </div>
 
   <div class="aviso" id="aviso"></div>
@@ -87,13 +87,14 @@
   <h2>Tabla completa</h2>
   <div class="lista" id="lista"><div class="vacio">Cargando…</div></div>
 
-  <h2>Mejor promedio de reseñas</h2>
-  <div class="resenas" id="resenas">Cargando…</div>
+  <h2>Estrellas por quincena</h2>
+  <div class="lista" id="quincenas"><div class="vacio">Cargando…</div></div>
 
   <div class="pie">
     Se actualiza solo cada minuto · <span id="hora">—</span><br>
-    Cuentan las limpiezas terminadas con video. El bono de reseñas es de quien vaya arriba
-    y se confirma al cierre del concurso.
+    Cuentan las limpiezas terminadas con video. Los +30 de estrellas se suman
+    cuando termina cada quincena (del 1 al 15 y del 16 a fin de mes).<br>
+    Gana quien tenga más puntos el 31 de enero de 2027.
   </div>
 </div>
 
@@ -116,7 +117,8 @@ function diasRestantes(hasta){
 
 function detalle(r){
   const v = `${r.videos} ${r.videos===1?"video":"videos"}`;
-  const s = r.resenas ? ` · <span class="estrella">★</span> ${Number(r.promedio).toFixed(2)} (${r.resenas} ${r.resenas===1?"reseña":"reseñas"})` : "";
+  const e = Number(r.estrellas||0);
+  const s = e ? ` · <span class="estrella">★</span> ${e.toLocaleString("es-MX")} ${e===1?"estrella":"estrellas"}` : "";
   return v + s;
 }
 
@@ -124,7 +126,6 @@ function pintar(filas){
   if(!filas.length){
     document.getElementById("lista").innerHTML = '<div class="vacio">Todavía no hay limpiezas en el concurso.</div>';
     document.getElementById("podio").innerHTML = "";
-    document.getElementById("resenas").textContent = "Todavía no hay reseñas.";
     return;
   }
   const f0 = filas[0];
@@ -146,30 +147,45 @@ function pintar(filas){
     <div class="fila">
       <div class="pos">${r.lugar}</div>
       <div class="quien"><b>${esc(r.chica)}</b><small>${detalle(r)}</small>
-        ${r.bono > 0 ? '<div><span class="bono">+100 mejor promedio</span></div>' : ""}</div>
+        ${r.quincenas_ganadas > 0 ? `<div><span class="bono">+${r.puntos_estrellas} · ${r.quincenas_ganadas} ${r.quincenas_ganadas===1?"quincena ganada":"quincenas ganadas"}</span></div>` : ""}</div>
       <div class="tot">${pts(r.total)}<small>puntos</small></div>
     </div>`).join("");
 
-  const min = f0.min_resenas || 5;
-  const comp = filas.filter(r => r.resenas >= min).sort((a,b) => b.promedio - a.promedio || b.resenas - a.resenas);
-  const lider = comp.filter(r => r.bono > 0);
-  document.getElementById("resenas").innerHTML = lider.length
-    ? `Va ganando el bono de <b>+100</b>: <b>${lider.map(r=>esc(r.chica)).join(" y ")}</b>, con
-       <span class="estrella">★</span> ${Number(lider[0].promedio).toFixed(2)} de promedio.<br>
-       <small style="color:var(--suave)">Para competir por el bono se necesitan al menos ${min} reseñas.</small>`
-    : `Nadie tiene todavía ${min} reseñas. En cuanto alguien llegue, aquí sale quién va ganando el bono de +100.`;
+}
+
+function pintarQuincenas(qs){
+  const box = document.getElementById("quincenas");
+  if(!qs.length){ box.innerHTML = '<div class="vacio">Todavía no empieza la primera quincena.</div>'; return; }
+  const corta = iso => { const [y,m,d] = String(iso).slice(0,10).split("-").map(Number); return `${d} ${MES[m-1].slice(0,3)}`; };
+  box.innerHTML = qs.slice().reverse().map(q => {
+    const curso = q.estado !== "cerrada";
+    const quien = q.ganadoras
+      ? `<b>${esc(q.ganadoras)}</b><small>${curso ? "va ganando con" : "ganó con"} <span class="estrella">★</span> ${Number(q.estrellas).toLocaleString("es-MX")} estrellas</small>`
+      : `<b style="color:var(--suave);font-weight:600">${curso ? "Nadie todavía" : "Sin estrellas registradas"}</b><small>${curso ? "En cuanto entren evaluaciones, aquí sale quién va ganando." : "No hubo evaluaciones que contar."}</small>`;
+    return `<div class="fila">
+      <div class="pos" style="width:64px;font-size:12px;line-height:1.3">${corta(q.inicio)}<br>${corta(q.fin)}</div>
+      <div class="quien">${quien}</div>
+      <div class="tot">${q.ganadoras && !curso ? "+30" : ""}<small>${curso ? "en curso" : "cerrada"}</small></div>
+    </div>`;
+  }).join("");
+}
+
+async function rpc(nombre){
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+    method:"POST", cache:"no-store",
+    headers:{ apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`, "Content-Type":"application/json" },
+    body:"{}"
+  });
+  if(!r.ok) throw new Error(nombre + " HTTP " + r.status);
+  return r.json();
 }
 
 async function cargar(){
   const aviso = document.getElementById("aviso");
   try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/concurso_celular`, {
-      method:"POST", cache:"no-store",
-      headers:{ apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`, "Content-Type":"application/json" },
-      body:"{}"
-    });
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    pintar(await r.json());
+    const [filas, qs] = await Promise.all([rpc("concurso_celular"), rpc("concurso_quincenas")]);
+    pintar(filas);
+    pintarQuincenas(qs);
     aviso.style.display = "none";
     const h = new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit",timeZone:"America/Mexico_City"});
     document.getElementById("hora").textContent = "actualizado a las " + h;
